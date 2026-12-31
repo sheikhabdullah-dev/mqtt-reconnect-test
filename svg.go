@@ -32,7 +32,7 @@ func drawing(g *group) []byte {
 		}
 		if e.Lost {
 			color = "#cf222e"
-			to = from + (to-from)*3/5
+			to = from + (to-from)*3/4
 			line(`<path d="M%d %d l12 12 m0 -12 l-12 12" stroke="%s" stroke-width="3"/>`, to-6, y-6, color)
 		} else if e.Packet.Type == packet.Publish && e.Packet.Dup {
 			color = "#9a6700"
