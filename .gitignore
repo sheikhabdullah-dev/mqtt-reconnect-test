@@ -1,0 +1,4 @@
+node_modules/
+/mrt
+/mqtt-reconnect-test
+*.exe
