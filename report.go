@@ -142,11 +142,11 @@ func traceLines(events []broker.Event) []string {
 		case e.Packet == nil:
 			lines = append(lines, "---- "+e.Remark+" ----")
 		case e.ToClient && e.Lost:
-			lines = append(lines, "client  x <- broker  "+packetText(e.Packet)+"  (lost)")
+			lines = append(lines, "client x<-- broker  "+packetText(e.Packet)+"  (lost)")
 		case e.ToClient:
 			lines = append(lines, "client <--- broker  "+packetText(e.Packet))
 		case e.Lost:
-			lines = append(lines, "client -> x  broker  "+packetText(e.Packet)+"  (lost)")
+			lines = append(lines, "client --x  broker  "+packetText(e.Packet)+"  (lost)")
 		default:
 			lines = append(lines, "client ---> broker  "+packetText(e.Packet))
 		}

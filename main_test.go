@@ -92,6 +92,8 @@ func TestMistakesAreFound(t *testing.T) {
 		{"reverse", "", "-publish 3 -qos 1", "RULE", "in a different order"},
 		{"new-id", "", "-publish 3 -qos 2", "TWICE", "as a new message"},
 		{"new-id", "", "-publish 3 -qos 2 -random -mqtt 5", "TWICE", "reached the broker 2 times"},
+		{"drop-queue", "", "-publish 5 -qos 1", "LOST", "never sent it after the reconnect"},
+		{"clean-start", "", "-publish 2 -qos 2 -mqtt 5", "TWICE", "with a clean session"},
 		{"publish-again", "", "-publish 3 -qos 2", "RULE TWICE", "again after its PUBREL"},
 		{"no-reconnect", "", "-publish 3 -qos 1", "LOST OFFLINE", "did not connect again"},
 		{"no-reconnect", "--send test/in", "-subscribe test/in -qos 1", "LOST OFFLINE", "exit code 1"},
@@ -115,7 +117,14 @@ func TestMistakesAreFound(t *testing.T) {
 
 func TestCleanSession(t *testing.T) {
 	code, out, kinds := check(t, "--send test/in", "-subscribe test/in -qos 1 -clean")
-	if code != 1 || strings.Join(kinds, " ") != "LOST" || !strings.Contains(out, "clean session, so MQTT does not promise") {
+	if code != 1 || strings.Join(kinds, " ") != "LOST" || !strings.Contains(out, "clean session, so messages on their way were forgotten") {
+		t.Errorf("exit code %d, found %v\n%s", code, kinds, out)
+	}
+}
+
+func TestCleanSessionDoublesQoS2(t *testing.T) {
+	code, out, kinds := check(t, "", "-publish 2 -qos 2 -clean")
+	if code != 1 || strings.Join(kinds, " ") != "TWICE" || !strings.Contains(out, "could not see that it is the same message") {
 		t.Errorf("exit code %d, found %v\n%s", code, kinds, out)
 	}
 }

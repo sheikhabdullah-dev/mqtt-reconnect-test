@@ -51,11 +51,11 @@ func main() {
 	c.version = byte(*version)
 	c.sub = packet.Filter{Topic: *sub, QoS: byte(*qos)}
 	for i := range *count {
-		payload := fmt.Sprintf("value %d", i+1)
+		payload := fmt.Sprintf("%d.5", 21+i)
 		if *random {
-			payload = fmt.Sprintf("value %d at %d", i+1, time.Now().UnixNano())
+			payload = fmt.Sprintf("%d.5 at %d", 21+i, time.Now().UnixNano())
 		}
-		c.pubs = append(c.pubs, &packet.Packet{Type: packet.Publish, Topic: "test/out", QoS: byte(*qos), Payload: []byte(payload)})
+		c.pubs = append(c.pubs, &packet.Packet{Type: packet.Publish, Topic: "home/temperature", QoS: byte(*qos), Payload: []byte(payload)})
 	}
 	for first := true; ; first = false {
 		if !first && c.fault == "no-reconnect" {
@@ -84,6 +84,9 @@ func (c *client) run(first bool) bool {
 	if !c.clean {
 		hello.Expiry = 3600
 	}
+	if c.fault == "clean-start" { // asks for a long session and throws it away at each connect
+		hello.Clean = true
+	}
 	c.write(hello)
 	ack, err := packet.Read(r, c.version)
 	if err != nil {
@@ -100,6 +103,9 @@ func (c *client) run(first bool) bool {
 		c.incoming = map[uint16]string{}
 	}
 	c.resend()
+	if !first && c.fault == "drop-queue" {
+		c.next = len(c.pubs)
+	}
 	c.fill()
 	for !c.finished() {
 		p, err := packet.Read(r, c.version)

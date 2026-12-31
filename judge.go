@@ -153,16 +153,18 @@ func (n *normalRun) judge(c *config, k broker.Cut, o *outcome) []finding {
 	add := func(kind, what, why string) { found = append(found, finding{kind, what, why}) }
 
 	last := o.Connections[len(o.Connections)-1]
-	back := "" // why a message may be missing or doubled after the reconnect
+	back, twice := "", "" // why a message may be missing or doubled after the reconnect
 	switch {
 	case !o.Reconnected && o.Exited:
 		back = fmt.Sprintf("the program ended (exit code %d) and did not connect again", o.ExitCode)
 	case !o.Reconnected:
 		back = fmt.Sprintf("the client did not connect again within %s", c.wait)
 	case last.ClientID != o.Connections[0].ClientID || last.ClientID == "":
-		back = "the client came back with another client ID, so the broker could not resume its session"
+		back = "the client came back with another client ID, so the broker did not know its session. Use a fixed client ID"
+		twice = "the client came back with another client ID, so the broker could not see that it is the same message. Use a fixed client ID"
 	case last.Clean:
-		back = "the client came back with a clean session, so MQTT does not promise delivery of messages on their way"
+		back = "the client came back with a clean session, so messages on their way were forgotten. Keep the session to avoid this"
+		twice = "the client came back with a clean session, so the broker could not see that it is the same message. Keep the session to avoid this"
 	}
 
 	missing := false
@@ -185,7 +187,7 @@ func (n *normalRun) judge(c *config, k broker.Cut, o *outcome) []finding {
 		if m.QoS < 2 || want[m] == 0 || got[m] <= want[m] {
 			continue
 		}
-		why := back
+		why := twice
 		if why == "" {
 			why = "the client sent it again as a new message, not as the one that was on its way (MQTT section 4.4)"
 		}

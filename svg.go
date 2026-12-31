@@ -47,6 +47,8 @@ func drawing(g *group) []byte {
 		y += step
 	}
 	body := b.String()
+	why := wrap(g.Why, 100)
+	height := y + 20 + 20*len(why)
 	var s strings.Builder
 	fmt.Fprintf(&s, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 %d" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">
 <style>.msg{text-anchor:middle;font-size:13px}.cut{text-anchor:middle;font-weight:600;fill:#cf222e}.lane{text-anchor:middle;font-weight:600;fill:#24292f}</style>
@@ -54,8 +56,25 @@ func drawing(g *group) []byte {
 <text x="24" y="30" font-weight="700" fill="#cf222e">%s</text><text x="24" y="50" fill="#24292f">%s</text>
 <text x="%d" y="84" class="lane">client</text><text x="%d" y="84" class="lane">broker</text>
 <path d="M%d 92 V%d M%d 92 V%d" stroke="#d0d7de" stroke-width="2"/>
-`, y+30, y+30, html.EscapeString(g.Kind+": "+g.What), html.EscapeString("when "+g.cuts[0]), left, right, left, y, right, y)
+`, height, height, html.EscapeString(g.Kind+": "+g.What), html.EscapeString("when "+g.cuts[0]), left, right, left, y, right, y)
 	s.WriteString(body)
-	fmt.Fprintf(&s, "<text x=\"24\" y=\"%d\" font-size=\"12\" fill=\"#57606a\">%s</text>\n</svg>\n", y+16, html.EscapeString(g.Why))
+	for i, text := range why {
+		fmt.Fprintf(&s, "<text x=\"24\" y=\"%d\" fill=\"#24292f\">%s</text>\n", y+20+20*i, html.EscapeString(text))
+	}
+	s.WriteString("</svg>\n")
 	return []byte(s.String())
+}
+
+// wrap breaks a text into lines of at most width characters, if its words allow that.
+func wrap(text string, width int) []string {
+	lines := []string{""}
+	for _, word := range strings.Fields(text) {
+		last := &lines[len(lines)-1]
+		if *last != "" && len(*last)+1+len(word) > width {
+			lines = append(lines, word)
+		} else {
+			*last = strings.TrimSpace(*last + " " + word)
+		}
+	}
+	return lines
 }
